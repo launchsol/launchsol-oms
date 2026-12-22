@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Launchsol\LaunchOMS\Observer;
 
 use Magento\Config\Model\ResourceModel\Config as ConfigResource;
+use Magento\Framework\App\Config\ReinitableConfigInterface;
 use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Framework\App\ProductMetadataInterface;
 use Magento\Framework\Event\Observer as EventObserver;
@@ -35,6 +36,7 @@ class ConnectObserver implements ObserverInterface
     public function __construct(
         private readonly ScopeConfigInterface $scopeConfig,
         private readonly ConfigResource $configResource,
+        private readonly ReinitableConfigInterface $reinitableConfig,
         private readonly StoreManagerInterface $storeManager,
         private readonly ProductMetadataInterface $productMetadata,
         private readonly Curl $curl,
@@ -106,6 +108,10 @@ class ConnectObserver implements ObserverInterface
             // Single-use -- clear it so the next unrelated config save
             // doesn't try to redeem an already-spent token again.
             $this->configResource->saveConfig(self::XML_PATH_CONNECTION_TOKEN, '', 'default', 0);
+            // saveConfig() only writes to the database. Without this the
+            // config cache keeps serving the spent token (so the next save
+            // re-submits it and gets a 401) and the old connection secret.
+            $this->reinitableConfig->reinit();
 
             $this->messageManager->addSuccessMessage(
                 'Connected to LaunchOMS. Go to LaunchOMS > Marketplace > Magento to pick which stores to enable.'

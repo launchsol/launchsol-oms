@@ -7,6 +7,7 @@ namespace Launchsol\LaunchOMS\Model;
 use Launchsol\LaunchOMS\Api\Data\StoreViewInterfaceFactory;
 use Launchsol\LaunchOMS\Api\LaunchOMSInterface;
 use Magento\Config\Model\ResourceModel\Config as ConfigResource;
+use Magento\Framework\App\Config\ReinitableConfigInterface;
 use Magento\InventoryApi\Api\Data\SourceItemInterfaceFactory;
 use Magento\InventoryApi\Api\SourceItemsSaveInterface;
 use Magento\Store\Model\StoreManagerInterface;
@@ -19,6 +20,7 @@ class LaunchOMSApi implements LaunchOMSInterface
         private readonly StoreManagerInterface $storeManager,
         private readonly StoreViewInterfaceFactory $storeViewFactory,
         private readonly ConfigResource $configResource,
+        private readonly ReinitableConfigInterface $reinitableConfig,
         private readonly SourceItemsSaveInterface $sourceItemsSave,
         private readonly SourceItemInterfaceFactory $sourceItemFactory,
         private readonly LoggerInterface $logger
@@ -47,6 +49,7 @@ class LaunchOMSApi implements LaunchOMSInterface
     {
         $this->secretValidator->assertValid();
 
+        $changed = false;
         foreach ($mappings as $entry) {
             $storeId = $this->resolveStoreId($entry->getStoreCode());
             if ($storeId === null) {
@@ -75,6 +78,13 @@ class LaunchOMSApi implements LaunchOMSInterface
                 'stores',
                 $storeId
             );
+            $changed = true;
+        }
+
+        if ($changed) {
+            // saveConfig() only writes to the database -- refresh the config
+            // cache so order pushes pick up the new settings immediately.
+            $this->reinitableConfig->reinit();
         }
 
         return true;
