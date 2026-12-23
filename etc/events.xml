@@ -1,13 +1,14 @@
 <?xml version="1.0"?>
 <config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:Event/etc/events.xsd">
     <!--
-        checkout_submit_all_after fires exactly once per successfully placed
-        order (dispatched from Magento\Quote\Model\QuoteManagement::submit),
-        unlike sales_order_save_after which fires on every save (status
-        changes, invoicing, shipping, admin edits, ...). That's the signal
-        we actually want: "a new order was just placed".
+        An order is pushed when it reaches one of the configured statuses
+        (Processing by default), which is often well after checkout, e.g.
+        when an offline payment is invoiced. This event covers placement and
+        every later change, and only fires once the order is committed, so
+        the HTTP call never holds a database transaction open. The observer
+        ignores saves that didn't change the status.
     -->
-    <event name="checkout_submit_all_after">
+    <event name="sales_order_save_commit_after">
         <observer name="launchsol_launchoms_push_order" instance="Launchsol\LaunchOMS\Observer\PushOrderObserver"/>
     </event>
 </config>

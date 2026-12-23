@@ -2,7 +2,7 @@
 <config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Config:etc/system_file.xsd">
     <system>
         <section id="launchsol_launchoms" translate="label" type="text" sortOrder="500" showInDefault="1" showInWebsite="1" showInStore="1">
-            <label>LaunchOMS Order Push</label>
+            <label>LaunchOMS</label>
             <tab>service</tab>
             <resource>Launchsol_LaunchOMS::config</resource>
             <group id="general" translate="label" type="text" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1">
@@ -19,6 +19,15 @@
                 <field id="connection_token" translate="label comment" type="text" sortOrder="30" showInDefault="1" showInWebsite="0" showInStore="0">
                     <label>Connection Token</label>
                     <comment><![CDATA[One-time token from LaunchOMS's Marketplace &gt; Magento &gt; "Connect a Magento store". Paste it here and click Save Config -- this store pairs with your LaunchOMS account automatically (store list, webhook URL/secret, and inventory sync all get set up with no further manual config). The token is single-use and expires after 15 minutes; it's cleared here once used.]]></comment>
+                </field>
+                <field id="order_statuses" translate="label comment" type="multiselect" sortOrder="35" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Send Orders With Status</label>
+                    <comment>An order is sent to LaunchOMS when it reaches one of these statuses. Processing normally means it has been paid for. Orders already in a status when you select it are not sent.</comment>
+                    <source_model>Launchsol\LaunchOMS\Model\Config\Source\OrderStatus</source_model>
+                    <validate>required-entry</validate>
+                    <depends>
+                        <field id="enabled">1</field>
+                    </depends>
                 </field>
                 <field id="timeout" translate="label comment" type="text" sortOrder="40" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Request timeout (seconds)</label>

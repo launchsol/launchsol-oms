@@ -5,6 +5,7 @@
             <general>
                 <enabled>0</enabled>
                 <timeout>5</timeout>
+                <order_statuses>processing</order_statuses>
             </general>
         </launchsol_launchoms>
     </default>

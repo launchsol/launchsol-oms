@@ -18,6 +18,7 @@ class Config
     private const XML_PATH_WEBHOOK_URL = 'launchsol_launchoms/general/webhook_url';
     private const XML_PATH_WEBHOOK_SECRET = 'launchsol_launchoms/general/webhook_secret';
     private const XML_PATH_TIMEOUT = 'launchsol_launchoms/general/timeout';
+    private const XML_PATH_ORDER_STATUSES = 'launchsol_launchoms/general/order_statuses';
 
     public function __construct(
         private readonly ScopeConfigInterface $scopeConfig
@@ -53,6 +54,22 @@ class Config
         );
 
         return $value !== null && $value !== '' ? (string) $value : null;
+    }
+
+    /**
+     * Statuses an order must reach before it is pushed.
+     *
+     * @return string[]
+     */
+    public function getOrderStatuses(?int $storeId = null): array
+    {
+        $value = (string) $this->scopeConfig->getValue(
+            self::XML_PATH_ORDER_STATUSES,
+            ScopeInterface::SCOPE_STORE,
+            $storeId
+        );
+
+        return array_values(array_filter(array_map('trim', explode(',', $value)), 'strlen'));
     }
 
     public function getTimeout(?int $storeId = null): int

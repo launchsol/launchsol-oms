@@ -2,7 +2,7 @@
 <config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:Event/etc/events.xsd">
     <!--
         Magento\Config\Model\Config::save() dispatches this after any save
-        of Stores > Configuration > Service > LaunchOMS Order Push, the
+        of Stores > Configuration > Service > LaunchOMS, the
         standard core hook modules use to react to "admin just saved this
         config section" (e.g. payment methods verifying credentials on
         save). Using it here means pairing is just "paste token, click Save

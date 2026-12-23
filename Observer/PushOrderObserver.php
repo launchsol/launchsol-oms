@@ -12,7 +12,8 @@ use Magento\Sales\Model\Order;
 use Psr\Log\LoggerInterface;
 
 /**
- * Pushes a newly placed order to LaunchOMS's Magento webhook endpoint
+ * Pushes an order to LaunchOMS's Magento webhook endpoint when it reaches
+ * one of the configured statuses (Processing by default)
  * (POST /api/webhooks/magento/<channelId>/orders-create -- see
  * src/app/api/webhooks/magento/[channelId]/orders-create/route.ts and
  * src/lib/validation/magento.schema.ts on the LaunchOMS side).
@@ -26,6 +27,9 @@ use Psr\Log\LoggerInterface;
  */
 class PushOrderObserver implements ObserverInterface
 {
+    /** @var array<string, true> "order id:status" pairs already handled in this process */
+    private array $handled = [];
+
     public function __construct(
         private readonly Config $config,
         private readonly Curl $curl,
@@ -35,23 +39,41 @@ class PushOrderObserver implements ObserverInterface
 
     public function execute(EventObserver $observer): void
     {
-        if (!$this->config->isEnabled()) {
-            return;
-        }
-
-        $webhookUrl = $this->config->getWebhookUrl();
-        $webhookSecret = $this->config->getWebhookSecret();
-        if (!$webhookUrl || !$webhookSecret) {
-            $this->logger->warning(
-                'Enabled but Webhook URL or Webhook Secret is not configured (Stores > Configuration '
-                . '> Service > LaunchOMS Order Push) -- skipping push.'
-            );
-            return;
-        }
-
         /** @var Order|null $order */
         $order = $observer->getEvent()->getOrder();
         if (!$order || !$order->getId()) {
+            return;
+        }
+
+        // Status changes mostly happen in the admin or cron, so always read
+        // the settings of the order's own store, not the current one.
+        $storeId = (int) $order->getStoreId();
+        if (!$this->config->isEnabled($storeId)) {
+            return;
+        }
+
+        $status = (string) $order->getStatus();
+        if (!$order->dataHasChangedFor('status')
+            || !in_array($status, $this->config->getOrderStatuses($storeId), true)
+        ) {
+            return;
+        }
+
+        // Magento keeps the originally loaded status for the life of the
+        // object, so a second save in one request looks like a change again.
+        $key = $order->getId() . ':' . $status;
+        if (isset($this->handled[$key])) {
+            return;
+        }
+        $this->handled[$key] = true;
+
+        $webhookUrl = $this->config->getWebhookUrl($storeId);
+        $webhookSecret = $this->config->getWebhookSecret($storeId);
+        if (!$webhookUrl || !$webhookSecret) {
+            $this->logger->warning(
+                'Enabled but Webhook URL or Webhook Secret is not configured (Stores > Configuration '
+                . '> Service > LaunchOMS) -- skipping push.'
+            );
             return;
         }
 
@@ -67,7 +89,7 @@ class PushOrderObserver implements ObserverInterface
         }
 
         try {
-            $this->curl->setTimeout($this->config->getTimeout());
+            $this->curl->setTimeout($this->config->getTimeout($storeId));
             $this->curl->setOption(CURLOPT_CONNECTTIMEOUT, 5);
             $this->curl->addHeader('Content-Type', 'application/json');
             $this->curl->addHeader('X-Magento-Webhook-Secret', $webhookSecret);
@@ -143,11 +165,13 @@ class PushOrderObserver implements ObserverInterface
             'entity_id' => (int) $order->getEntityId(),
             'increment_id' => (string) $order->getIncrementId(),
             'grand_total' => (float) $order->getGrandTotal(),
+            'shipping_description' => (string) $order->getShippingDescription(),
             'items' => $items,
             'extension_attributes' => [
                 'shipping_assignments' => [
                     [
                         'shipping' => [
+                            'method' => (string) $order->getShippingMethod(),
                             'address' => [
                                 'firstname' => (string) $shippingAddress->getFirstname(),
                                 'lastname' => (string) $shippingAddress->getLastname(),

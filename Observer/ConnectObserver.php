@@ -17,7 +17,7 @@ use Magento\Store\Model\StoreManagerInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Fires whenever Stores > Configuration > Service > LaunchOMS Order Push is
+ * Fires whenever Stores > Configuration > Service > LaunchOMS is
  * saved. If a Connection Token was pasted in, redeems it against LaunchOMS's
  * POST /api/integrations/magento/register -- see src/app/api/integrations/
  * magento/register/route.ts and src/app/(dashboard)/marketplace/
@@ -57,7 +57,7 @@ class ConnectObserver implements ObserverInterface
         $launchOmsUrl = rtrim((string) $this->scopeConfig->getValue(self::XML_PATH_LAUNCHOMS_URL), '/');
         if ($launchOmsUrl === '') {
             $this->messageManager->addErrorMessage(
-                'LaunchOMS Order Push: set the LaunchOMS URL field before pasting a connection token.'
+                'LaunchOMS: set the LaunchOMS URL field before pasting a connection token.'
             );
             return;
         }
@@ -90,7 +90,7 @@ class ConnectObserver implements ObserverInterface
             if ($status !== 200) {
                 $this->logger->error('LaunchOMS connect failed', ['status' => $status, 'body' => $body]);
                 $this->messageManager->addErrorMessage(
-                    'LaunchOMS Order Push: could not connect (HTTP ' . $status . '). '
+                    'LaunchOMS: could not connect (HTTP ' . $status . '). '
                     . 'Get a fresh connection token from LaunchOMS and try again.'
                 );
                 return;
@@ -118,7 +118,7 @@ class ConnectObserver implements ObserverInterface
             );
         } catch (\Throwable $e) {
             $this->logger->error('LaunchOMS connect failed', ['exception' => $e->getMessage()]);
-            $this->messageManager->addErrorMessage('LaunchOMS Order Push: connect failed -- ' . $e->getMessage());
+            $this->messageManager->addErrorMessage('LaunchOMS: connect failed -- ' . $e->getMessage());
         }
     }
 }

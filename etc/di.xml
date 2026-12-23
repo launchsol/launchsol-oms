@@ -25,9 +25,21 @@
             <argument name="logger" xsi:type="object">Launchsol\LaunchOMS\Logger\Logger</argument>
         </arguments>
     </type>
+    <type name="Launchsol\LaunchOMS\Model\ProductSync">
+        <arguments>
+            <argument name="logger" xsi:type="object">Launchsol\LaunchOMS\Logger\Logger</argument>
+        </arguments>
+    </type>
 
     <!-- Pairing/store-picker API (etc/webapi.xml), see Api/LaunchOMSInterface.php. -->
     <preference for="Launchsol\LaunchOMS\Api\LaunchOMSInterface" type="Launchsol\LaunchOMS\Model\LaunchOMSApi"/>
     <preference for="Launchsol\LaunchOMS\Api\Data\StoreViewInterface" type="Launchsol\LaunchOMS\Model\Data\StoreView"/>
     <preference for="Launchsol\LaunchOMS\Api\Data\ChannelMapEntryInterface" type="Launchsol\LaunchOMS\Model\Data\ChannelMapEntry"/>
+    <preference for="Launchsol\LaunchOMS\Api\Data\ShippingMethodInterface" type="Launchsol\LaunchOMS\Model\Data\ShippingMethod"/>
+
+    <!-- Product sync API, see Api/ProductSyncInterface.php. -->
+    <preference for="Launchsol\LaunchOMS\Api\ProductSyncInterface" type="Launchsol\LaunchOMS\Model\ProductSync"/>
+    <preference for="Launchsol\LaunchOMS\Api\Data\SyncProductInterface" type="Launchsol\LaunchOMS\Model\Data\SyncProduct"/>
+    <preference for="Launchsol\LaunchOMS\Api\Data\SyncProductPageInterface" type="Launchsol\LaunchOMS\Model\Data\SyncProductPage"/>
+    <preference for="Launchsol\LaunchOMS\Api\Data\SyncProductResultInterface" type="Launchsol\LaunchOMS\Model\Data\SyncProductResult"/>
 </config>

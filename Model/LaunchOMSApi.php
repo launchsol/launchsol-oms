@@ -4,12 +4,16 @@ declare(strict_types=1);
 
 namespace Launchsol\LaunchOMS\Model;
 
+use Launchsol\LaunchOMS\Api\Data\ShippingMethodInterfaceFactory;
 use Launchsol\LaunchOMS\Api\Data\StoreViewInterfaceFactory;
 use Launchsol\LaunchOMS\Api\LaunchOMSInterface;
 use Magento\Config\Model\ResourceModel\Config as ConfigResource;
 use Magento\Framework\App\Config\ReinitableConfigInterface;
+use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\InventoryApi\Api\Data\SourceItemInterfaceFactory;
 use Magento\InventoryApi\Api\SourceItemsSaveInterface;
+use Magento\Shipping\Model\Config as ShippingConfig;
+use Magento\Store\Model\ScopeInterface;
 use Magento\Store\Model\StoreManagerInterface;
 use Psr\Log\LoggerInterface;
 
@@ -23,6 +27,9 @@ class LaunchOMSApi implements LaunchOMSInterface
         private readonly ReinitableConfigInterface $reinitableConfig,
         private readonly SourceItemsSaveInterface $sourceItemsSave,
         private readonly SourceItemInterfaceFactory $sourceItemFactory,
+        private readonly ShippingConfig $shippingConfig,
+        private readonly ScopeConfigInterface $scopeConfig,
+        private readonly ShippingMethodInterfaceFactory $shippingMethodFactory,
         private readonly LoggerInterface $logger
     ) {
     }
@@ -40,6 +47,43 @@ class LaunchOMSApi implements LaunchOMSInterface
                 ->setWebsiteCode($store->getWebsite()->getCode())
                 ->setStoreId((int) $store->getId());
             $result[] = $view;
+        }
+
+        return $result;
+    }
+
+    public function getShippingMethods(string $storeCode): array
+    {
+        $this->secretValidator->assertValid();
+
+        $storeId = (int) $this->storeManager->getStore($storeCode)->getId();
+        $result = [];
+        foreach ($this->shippingConfig->getActiveCarriers($storeId) as $carrierCode => $carrier) {
+            try {
+                $methods = $carrier->getAllowedMethods() ?: [];
+            } catch (\Throwable $e) {
+                // One misconfigured carrier shouldn't hide all the others.
+                $this->logger->warning(
+                    'LaunchOMS shipping methods: carrier skipped',
+                    ['carrier' => $carrierCode, 'exception' => $e->getMessage()]
+                );
+                continue;
+            }
+            $title = (string) $this->scopeConfig->getValue(
+                'carriers/' . $carrierCode . '/title',
+                ScopeInterface::SCOPE_STORE,
+                $storeId
+            );
+            foreach ($methods as $methodCode => $methodTitle) {
+                if ((string) $methodCode === '') {
+                    continue;
+                }
+                $label = implode(' - ', array_filter([$title, (string) $methodTitle], 'strlen'));
+                $code = $carrierCode . '_' . $methodCode;
+                $result[] = $this->shippingMethodFactory->create()
+                    ->setCode($code)
+                    ->setLabel($label !== '' ? $label : $code);
+            }
         }
 
         return $result;

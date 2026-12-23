@@ -26,6 +26,15 @@ interface LaunchOMSInterface
     public function getStores(): array;
 
     /**
+     * Shipping methods currently active for a store view, for LaunchOMS to
+     * map to its own carrier services.
+     *
+     * @param string $storeCode
+     * @return \Launchsol\LaunchOMS\Api\Data\ShippingMethodInterface[]
+     */
+    public function getShippingMethods(string $storeCode): array;
+
+    /**
      * Writes webhook_url/webhook_secret/enabled into each named store
      * view's own scoped config -- the fields Model\Config.php /
      * Observer\PushOrderObserver.php already read, previously pasted in by

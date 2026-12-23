@@ -1,14 +1,20 @@
 <?xml version="1.0"?>
 <routes xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Webapi:etc/webapi.xsd">
     <!--
-        All three routes are `anonymous` because the caller is LaunchOMS,
+        All these routes are `anonymous` because the caller is LaunchOMS,
         not a Magento admin/customer, so Magento's own OAuth/token auth
-        doesn't apply. LaunchOMSApi.php validates the shared
+        doesn't apply. The service classes validate the shared
         connectionSecret from pairing (X-LaunchOMS-Secret header) itself,
         via ConnectionSecretValidator, before doing anything.
     -->
     <route url="/V1/launchoms/stores" method="GET">
         <service class="Launchsol\LaunchOMS\Api\LaunchOMSInterface" method="getStores"/>
+        <resources>
+            <resource ref="anonymous"/>
+        </resources>
+    </route>
+    <route url="/V1/launchoms/shipping-methods" method="GET">
+        <service class="Launchsol\LaunchOMS\Api\LaunchOMSInterface" method="getShippingMethods"/>
         <resources>
             <resource ref="anonymous"/>
         </resources>
@@ -21,6 +27,18 @@
     </route>
     <route url="/V1/launchoms/inventory" method="POST">
         <service class="Launchsol\LaunchOMS\Api\LaunchOMSInterface" method="pushInventory"/>
+        <resources>
+            <resource ref="anonymous"/>
+        </resources>
+    </route>
+    <route url="/V1/launchoms/products" method="GET">
+        <service class="Launchsol\LaunchOMS\Api\ProductSyncInterface" method="getProducts"/>
+        <resources>
+            <resource ref="anonymous"/>
+        </resources>
+    </route>
+    <route url="/V1/launchoms/products" method="POST">
+        <service class="Launchsol\LaunchOMS\Api\ProductSyncInterface" method="saveProducts"/>
         <resources>
             <resource ref="anonymous"/>
         </resources>
